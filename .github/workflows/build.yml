@@ -43,10 +43,18 @@ jobs:
 
       - name: Build release APK
         working-directory: ${{ env.PROJECT_DIR }}
-        run: >
-          gradle :app:assembleRelease --no-daemon --stacktrace
-          -PversionCode=${{ github.run_number }}
-          -PgithubRepo=${{ github.repository }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --no-daemon --console=plain \
+            -PversionCode=${{ github.run_number }} \
+            -PgithubRepo=${{ github.repository }} 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      - name: Error summary
+        if: failure()
+        run: |
+          echo "===== ملخص الخطأ ====="
+          grep -nE "^e: |error:|What went wrong|Execution failed|Caused by|AAPT|R8|Could not" "$GITHUB_WORKSPACE/build.log" | head -n 25 || true
+          echo "======================="
 
       - name: Prepare APK
         run: |
